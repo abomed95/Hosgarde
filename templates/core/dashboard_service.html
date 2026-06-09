@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load core_extras %}
+{% block titre %}Tableau de bord — Service{% endblock %}
+{% block contenu %}
+<h3 class="mb-1">Espace responsable de service</h3>
+<p class="text-muted">Saisissez les plannings de garde de votre service et soumettez-les à l'administration.</p>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-4"><div class="card card-stat"><div class="card-body">
+    <div class="text-muted small">Brouillons</div><div class="display-6">{{ plannings_brouillon }}</div></div></div></div>
+  <div class="col-md-4"><div class="card card-stat"><div class="card-body">
+    <div class="text-muted small">Soumis</div><div class="display-6">{{ plannings_soumis }}</div></div></div></div>
+  <div class="col-md-4"><div class="card card-stat"><div class="card-body d-flex align-items-center">
+    <a class="btn btn-primary" href="{% url 'planning_create' %}"><i class="bi bi-plus-circle"></i> Nouveau planning</a></div></div></div>
+</div>
+
+<div class="card card-stat">
+  <div class="card-header bg-white"><strong>Mes plannings</strong></div>
+  <div class="card-body p-0">
+    <table class="table mb-0">
+      <thead><tr><th>Service</th><th>Période</th><th>Statut</th><th>Gardes</th><th></th></tr></thead>
+      <tbody>
+      {% for p in plannings %}
+        <tr>
+          <td>{{ p.service.nom }}</td>
+          <td>{{ p.periode|date:"m/Y" }}</td>
+          <td><span class="badge bg-{{ p.statut|badge_statut }}">{{ p.get_statut_display }}</span></td>
+          <td>{{ p.total_gardes }}</td>
+          <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{% url 'planning_detail' p.pk %}">Ouvrir</a></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="5" class="text-muted text-center py-3">Aucun planning. Créez-en un pour commencer.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

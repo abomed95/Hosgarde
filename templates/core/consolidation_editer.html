@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% load core_extras %}
+{% block titre %}Ajuster — {{ consolidation.hopital.nom }}{% endblock %}
+{% block contenu %}
+<h3 class="mb-1">Ajuster les gardes retenues</h3>
+<p class="text-muted">
+  Vous ne pouvez <strong>pas ajouter</strong> de personnel : la liste provient des plannings sources.
+  Tout écart par rapport à la source doit être <strong>justifié</strong>.
+</p>
+
+<form method="post">
+  {% csrf_token %}
+  {{ formset.management_form }}
+  {% if formset.non_form_errors %}<div class="alert alert-danger">{{ formset.non_form_errors }}</div>{% endif %}
+  <div class="card card-stat">
+    <div class="card-body p-0 table-responsive">
+      <table class="table mb-0 align-middle">
+        <thead class="table-light"><tr><th>Agent</th><th>Catégorie</th><th class="text-center">Source</th><th style="width:140px">Retenu</th><th>Justification de l'écart</th></tr></thead>
+        <tbody>
+        {% for form in formset %}
+          {% with l=form.instance %}
+          <tr class="{% if l.is_fraude %}ligne-alerte{% elif l.ecart %}ligne-ecart{% endif %}">
+            {% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
+            <td>{{ l.personnel.nom_complet }} <span class="text-muted small">[{{ l.personnel.matricule }}]</span>
+                {% if l.is_fraude %}<span class="badge badge-fraude text-white">Hors source</span>{% endif %}</td>
+            <td>{{ l.personnel.get_categorie_display }}</td>
+            <td class="text-center">{{ l.gardes_source }}</td>
+            <td>{{ form.gardes_retenu }}{% for e in form.gardes_retenu.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</td>
+            <td>{{ form.commentaire }}{% for e in form.commentaire.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</td>
+          </tr>
+          {% endwith %}
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <button class="btn btn-primary mt-3"><i class="bi bi-save"></i> Enregistrer les ajustements</button>
+  <a href="{% url 'consolidation_detail' consolidation.pk %}" class="btn btn-link">Retour</a>
+</form>
+{% endblock %}

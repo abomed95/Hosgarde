@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load core_extras %}
+{% block titre %}Validation — Ministère{% endblock %}
+{% block contenu %}
+<h3 class="mb-1">File de validation — Ministère</h3>
+<p class="text-muted">Consolidations soumises par les hôpitaux et en attente de décision.</p>
+
+<div class="card card-stat">
+  <div class="card-body p-0">
+    <table class="table mb-0 align-middle">
+      <thead><tr><th>Hôpital</th><th>Période</th><th>Lignes</th><th>Alertes</th><th>Montant</th><th>Soumise le</th><th></th></tr></thead>
+      <tbody>
+      {% for c in consolidations %}
+        <tr class="{% if c.nb_alertes %}ligne-alerte{% endif %}">
+          <td>{{ c.hopital.nom }}</td>
+          <td>{{ c.periode|date:"m/Y" }}</td>
+          <td>{{ c.nb_lignes }}</td>
+          <td>{% if c.nb_alertes %}<span class="badge badge-fraude text-white">{{ c.nb_alertes }}</span>{% else %}<span class="text-success"><i class="bi bi-check-circle"></i></span>{% endif %}</td>
+          <td>{{ c.montant_total|fdj }}</td>
+          <td>{{ c.date_soumission|date:"d/m/Y H:i" }}</td>
+          <td class="text-end"><a class="btn btn-sm btn-primary" href="{% url 'consolidation_detail' c.pk %}">Examiner</a></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7" class="text-muted text-center py-4">Aucune consolidation en attente de validation.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

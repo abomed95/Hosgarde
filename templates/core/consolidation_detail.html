@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% load core_extras %}
+{% block titre %}Consolidation {{ consolidation.hopital.nom }}{% endblock %}
+{% block contenu %}
+<div class="d-flex justify-content-between align-items-start mb-3">
+  <div>
+    <h3 class="mb-0">Consolidation — {{ consolidation.hopital.nom }}</h3>
+    <span class="text-muted">Période {{ consolidation.periode|date:"m/Y" }}</span>
+    <span class="badge bg-{{ consolidation.statut|badge_statut }} ms-2">{{ consolidation.get_statut_display }}</span>
+  </div>
+  <a href="{% url 'consolidation_list' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left"></i> Retour</a>
+</div>
+
+{# --- Bandeau anti-fraude ------------------------------------------------ #}
+{% if consolidation.nb_alertes %}
+  <div class="alert alert-danger">
+    <i class="bi bi-exclamation-octagon-fill"></i>
+    <strong>{{ consolidation.nb_alertes }} ligne(s) signalée(s).</strong>
+    Certaines lignes présentent un <em>ajout hors source</em> (personnel absent des plannings)
+    ou un <em>écart</em> entre la valeur retenue et le planning soumis. Vérifiez les lignes surlignées.
+  </div>
+{% else %}
+  <div class="alert alert-success">
+    <i class="bi bi-shield-check"></i> Aucune anomalie : la liste consolidée correspond exactement aux plannings sources.
+  </div>
+{% endif %}
+
+{% if consolidation.statut == 'REJETE' and consolidation.motif_rejet %}
+  <div class="alert alert-warning"><strong>Rejetée par le Ministère :</strong> {{ consolidation.motif_rejet }}</div>
+{% endif %}
+
+{# --- Statistiques ------------------------------------------------------- #}
+<div class="row g-3 mb-3">
+  <div class="col-md-3"><div class="card card-stat"><div class="card-body">
+    <div class="text-muted small">Agents</div><div class="h4 mb-0">{{ lignes|length }}</div></div></div></div>
+  <div class="col-md-3"><div class="card card-stat"><div class="card-body">
+    <div class="text-muted small">Total gardes retenues</div><div class="h4 mb-0">{{ consolidation.total_gardes_retenu }}</div></div></div></div>
+  <div class="col-md-3"><div class="card card-stat"><div class="card-body">
+    <div class="text-muted small">Montant total</div><div class="h4 mb-0">{{ consolidation.montant_total|fdj }}</div></div></div></div>
+  <div class="col-md-3"><div class="card card-stat {% if consolidation.nb_alertes %}border-start border-4 border-danger{% endif %}"><div class="card-body">
+    <div class="text-muted small">Alertes anti-fraude</div><div class="h4 mb-0">{{ consolidation.nb_alertes }}</div></div></div></div>
+</div>
+
+{# --- Barre d'actions ---------------------------------------------------- #}
+<div class="mb-3 d-flex flex-wrap gap-2">
+  {% if peut_editer %}
+    <form method="post" action="{% url 'consolidation_regenerer' consolidation.pk %}">{% csrf_token %}
+      <button class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-repeat"></i> Resynchroniser depuis les sources</button>
+    </form>
+    <a class="btn btn-sm btn-outline-primary" href="{% url 'consolidation_editer' consolidation.pk %}"><i class="bi bi-pencil"></i> Ajuster les gardes retenues</a>
+    <form method="post" action="{% url 'consolidation_soumettre' consolidation.pk %}"
+          onsubmit="return confirm('Soumettre cette consolidation au Ministère ?');">{% csrf_token %}
+      <button class="btn btn-sm btn-success"><i class="bi bi-send"></i> Soumettre au Ministère</button>
+    </form>
+  {% endif %}
+
+  {% if user|est_super and consolidation.statut == 'SOUMIS_MINISTERE' %}
+    <form method="post" action="{% url 'consolidation_valider' consolidation.pk %}"
+          onsubmit="return confirm('Valider définitivement cette consolidation ?');">{% csrf_token %}
+      <button class="btn btn-sm btn-success"><i class="bi bi-check2-circle"></i> Valider (Ministère)</button>
+    </form>
+    <a class="btn btn-sm btn-danger" href="{% url 'consolidation_rejeter' consolidation.pk %}"><i class="bi bi-x-circle"></i> Rejeter</a>
+  {% endif %}
+
+  <a class="btn btn-sm btn-outline-dark" href="{% url 'export_csv' consolidation.pk %}"><i class="bi bi-filetype-csv"></i> Export CSV</a>
+  <a class="btn btn-sm btn-outline-dark" href="{% url 'export_pdf' consolidation.pk %}" target="_blank"><i class="bi bi-filetype-pdf"></i> Rapport PDF</a>
+</div>
+
+{# --- Tableau comparatif source vs consolidé ----------------------------- #}
+<div class="card card-stat">
+  <div class="card-header bg-white"><strong>Comparaison : plannings sources &nbsp;vs&nbsp; liste consolidée</strong></div>
+  <div class="card-body p-0 table-responsive">
+    <table class="table table-hover mb-0 align-middle">
+      <thead class="table-light">
+        <tr>
+          <th>Matricule</th>
+          <th>Agent</th>
+          <th>Catégorie</th>
+          <th class="bg-light">Détail des sources (par service)</th>
+          <th class="text-center">Gardes<br>source</th>
+          <th class="text-center">Gardes<br>retenu</th>
+          <th class="text-center">Écart</th>
+          <th class="text-end">Montant</th>
+          <th>État</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for item in lignes %}
+        {% with l=item.obj %}
+        <tr class="{% if l.is_fraude %}ligne-alerte{% elif l.ecart %}ligne-ecart{% endif %}">
+          <td>{{ l.personnel.matricule }}</td>
+          <td>{{ l.personnel.nom_complet }}</td>
+          <td><span class="badge bg-{% if l.personnel.categorie == 'MEDECIN' %}info{% else %}secondary{% endif %}">{{ l.personnel.get_categorie_display }}</span></td>
+          <td>
+            {% if item.detail_services %}
+              {% for svc, nb in item.detail_services.items %}
+                <span class="source-mini d-inline-block me-2"><i class="bi bi-dot"></i>{{ svc }} : <strong>{{ nb }}</strong></span>
+              {% endfor %}
+            {% else %}
+              <span class="source-mini text-danger"><i class="bi bi-exclamation-triangle"></i> Absent de tout planning source</span>
+            {% endif %}
+          </td>
+          <td class="text-center">{{ l.gardes_source }}</td>
+          <td class="text-center fw-bold">{{ l.gardes_retenu }}</td>
+          <td class="text-center">
+            {% if l.ecart > 0 %}<span class="text-danger">+{{ l.ecart }}</span>
+            {% elif l.ecart < 0 %}<span class="text-warning">{{ l.ecart }}</span>
+            {% else %}<span class="text-muted">0</span>{% endif %}
+          </td>
+          <td class="text-end">{{ l.montant|fdj }}</td>
+          <td>
+            {% if l.is_fraude %}<span class="badge badge-fraude text-white" title="{{ l.commentaire }}"><i class="bi bi-shield-x"></i> Hors source</span>
+            {% elif l.ecart %}<span class="badge bg-warning text-dark" title="{{ l.commentaire }}"><i class="bi bi-exclamation-triangle"></i> Écart</span>
+            {% else %}<span class="badge bg-success"><i class="bi bi-check"></i> Conforme</span>{% endif %}
+          </td>
+        </tr>
+        {% endwith %}
+      {% empty %}
+        <tr><td colspan="9" class="text-muted text-center py-4">Aucune ligne. Vérifiez qu'il existe des plannings soumis pour cette période.</td></tr>
+      {% endfor %}
+      </tbody>
+      <tfoot class="table-light">
+        <tr>
+          <th colspan="5" class="text-end">Total</th>
+          <th class="text-center">{{ consolidation.total_gardes_retenu }}</th>
+          <th></th>
+          <th class="text-end">{{ consolidation.montant_total|fdj }}</th>
+          <th></th>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+</div>
+<p class="text-muted small mt-2">
+  <span class="badge badge-fraude text-white">Hors source</span> = agent absent des plannings (ajout potentiellement frauduleux) ·
+  <span class="badge bg-warning text-dark">Écart</span> = différence entre gardes retenues et planning soumis.
+</p>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block titre %}Rejeter une consolidation{% endblock %}
+{% block contenu %}
+<div class="row justify-content-center">
+  <div class="col-lg-6">
+    <h3 class="mb-1">Rejeter la consolidation</h3>
+    <p class="text-muted">{{ consolidation.hopital.nom }} — {{ consolidation.periode|date:"m/Y" }}</p>
+    <div class="card card-stat"><div class="card-body">
+      <form method="post">
+        {% csrf_token %}
+        <div class="mb-3">
+          <label class="form-label">{{ form.motif.label }}</label>
+          {{ form.motif }}
+          {% if form.motif.help_text %}<div class="form-text">{{ form.motif.help_text }}</div>{% endif %}
+          {% for e in form.motif.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+        </div>
+        <button class="btn btn-danger"><i class="bi bi-x-circle"></i> Confirmer le rejet</button>
+        <a href="{% url 'consolidation_detail' consolidation.pk %}" class="btn btn-link">Annuler</a>
+      </form>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% load core_extras %}
+{% block titre %}Consolidations{% endblock %}
+{% block contenu %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h3 class="mb-0">Consolidations</h3>
+  <a class="btn btn-primary" href="{% url 'consolidation_create' %}"><i class="bi bi-plus-circle"></i> Nouvelle consolidation</a>
+</div>
+
+<div class="card card-stat">
+  <div class="card-body p-0">
+    <table class="table mb-0 align-middle">
+      <thead><tr><th>Hôpital</th><th>Période</th><th>Statut</th><th>Lignes</th><th>Alertes</th><th>Montant</th><th></th></tr></thead>
+      <tbody>
+      {% for c in consolidations %}
+        <tr>
+          <td>{{ c.hopital.nom }}</td>
+          <td>{{ c.periode|date:"m/Y" }}</td>
+          <td><span class="badge bg-{{ c.statut|badge_statut }}">{{ c.get_statut_display }}</span></td>
+          <td>{{ c.nb_lignes }}</td>
+          <td>{% if c.nb_alertes %}<span class="badge badge-fraude text-white">{{ c.nb_alertes }}</span>{% else %}<span class="text-success"><i class="bi bi-check-circle"></i></span>{% endif %}</td>
+          <td>{{ c.montant_total|fdj }}</td>
+          <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{% url 'consolidation_detail' c.pk %}">Ouvrir</a></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7" class="text-muted text-center py-4">Aucune consolidation.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,4 @@
+# Dépendances du système de suivi des primes de garde
+Django>=5.0,<5.3
+reportlab>=4.0        # Génération des rapports PDF
+Pillow>=10.0          # Gestion des fichiers image (preuves / scans)

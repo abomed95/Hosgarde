@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block titre %}Nouveau planning{% endblock %}
+{% block contenu %}
+<div class="row justify-content-center">
+  <div class="col-lg-6">
+    <h3 class="mb-3">Nouveau planning de garde</h3>
+    <div class="card card-stat"><div class="card-body">
+      <form method="post">
+        {% csrf_token %}
+        {% for field in form %}
+          <div class="mb-3">
+            <label class="form-label">{{ field.label }}</label>
+            {{ field }}
+            {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+            {% for e in field.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+          </div>
+        {% endfor %}
+        <button class="btn btn-primary"><i class="bi bi-check2"></i> Créer</button>
+        <a href="{% url 'planning_list' %}" class="btn btn-link">Annuler</a>
+      </form>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

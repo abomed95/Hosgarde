@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block titre %}Journal d'audit{% endblock %}
+{% block contenu %}
+<h3 class="mb-1">Journal d'audit</h3>
+<p class="text-muted">Traçabilité complète des actions sensibles : qui a fait quoi, et quand.</p>
+
+<form method="get" class="row g-2 mb-3">
+  <div class="col-md-4"><input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Rechercher (action, utilisateur, objet...)"></div>
+  <div class="col-auto"><button class="btn btn-primary"><i class="bi bi-search"></i> Filtrer</button></div>
+</form>
+
+<div class="card card-stat">
+  <div class="card-body p-0 table-responsive">
+    <table class="table table-sm mb-0 align-middle">
+      <thead class="table-light"><tr><th>Date</th><th>Utilisateur</th><th>Action</th><th>Objet</th><th>Description</th><th>IP</th></tr></thead>
+      <tbody>
+      {% for a in audits %}
+        <tr>
+          <td class="text-nowrap">{{ a.date|date:"d/m/Y H:i:s" }}</td>
+          <td>{{ a.utilisateur.username|default:"système" }}</td>
+          <td><code>{{ a.action }}</code></td>
+          <td>{{ a.modele }}{% if a.objet_id %} #{{ a.objet_id }}{% endif %}</td>
+          <td class="small">{{ a.description }}</td>
+          <td class="small text-muted">{{ a.adresse_ip|default:"—" }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6" class="text-muted text-center py-4">Aucune entrée d'audit.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
